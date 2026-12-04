@@ -15,3 +15,15 @@ variable "force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "monthly_budget_usd" {
+  description = "Límite del presupuesto mensual en USD."
+  type        = number
+  default     = 5
+}
+
+variable "budget_alert_emails" {
+  description = "Correos que reciben las alertas del presupuesto. Vacío = no se crea el presupuesto."
+  type        = list(string)
+  default     = []
+}
