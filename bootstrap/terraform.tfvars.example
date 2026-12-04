@@ -1,0 +1,3 @@
+# Copia este archivo como terraform.tfvars (está en .gitignore).
+aws_region = "us-east-1"
+project    = "tfdp"
