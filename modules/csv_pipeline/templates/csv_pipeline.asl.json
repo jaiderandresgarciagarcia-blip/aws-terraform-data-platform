@@ -1,0 +1,93 @@
+{
+  "Comment": "Valida un CSV en el bucket raw y, si es válido, lo copia al bucket processed.",
+  "StartAt": "ValidateCsv",
+  "States": {
+    "ValidateCsv": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "validation.$": "$.Payload"
+      },
+      "ResultPath": "$.result",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "PipelineFailed"
+        }
+      ],
+      "Next": "IsValid"
+    },
+    "IsValid": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.result.validation.valid",
+          "BooleanEquals": true,
+          "Next": "MoveToProcessed"
+        }
+      ],
+      "Default": "InvalidFile"
+    },
+    "MoveToProcessed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${move_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "output.$": "$.Payload"
+      },
+      "ResultPath": "$.move",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "PipelineFailed"
+        }
+      ],
+      "End": true
+    },
+    "InvalidFile": {
+      "Type": "Fail",
+      "Error": "InvalidCsv",
+      "Cause": "El archivo no cumple las reglas de validación. Revisa $.result.validation.errors en el historial de la ejecución."
+    },
+    "PipelineFailed": {
+      "Type": "Fail",
+      "Error": "PipelineError",
+      "Cause": "Una Lambda falló después de los reintentos. Revisa $.error en el historial de la ejecución."
+    }
+  }
+}

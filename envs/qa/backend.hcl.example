@@ -1,0 +1,6 @@
+# Copia como backend.hcl con los valores del output "backend_hcl" de bootstrap.
+bucket         = "tfdp-tfstate-<ACCOUNT_ID>"
+key            = "qa/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "tfdp-tflock"
+encrypt        = true
