@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [modules/s3_bucket, modules/iam_role, modules/lambda_function, modules/step_function]
+        dir: [bootstrap, modules/s3_bucket, modules/iam_role, modules/lambda_function, modules/step_function]
     steps:
       - uses: actions/checkout@v4
 
